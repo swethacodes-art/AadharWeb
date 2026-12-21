@@ -28,6 +28,7 @@ jobs:
 
       - name: Build Next.js application
         env:
-          DATABASE_URL: "file:./dev.db"
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
+          DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
           JWT_SECRET: "ci-build-placeholder-secret"
         run: npm run build

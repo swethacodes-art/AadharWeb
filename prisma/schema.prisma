@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  role         String   @default("PASSENGER") // PASSENGER | ADMIN
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  verifications   VerificationRecord[]
+  savedPassengers SavedPassenger[]
+  auditLogs       AuditLog[]
+}
+
+model VerificationRecord {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method           String    // AADHAAR_SANDBOX | AADHAAR_API | ALTERNATIVE_ID
+  consentAccepted  Boolean   @default(false)
+  consentTimestamp DateTime?
+  providerRefToken String?   // Non-reversible verification reference token; never raw Aadhaar/OTP
+  maskedIdentifier String?   // e.g. XXXX-XXXX-1234 or Alt ID last 4
+  altIdType        String?   // PASSPORT | VOTER_ID | PAN | DRIVING_LICENSE
+  status           String    @default("PENDING") // PENDING | VERIFIED | FAILED | UNAVAILABLE
+  verifiedAt       DateTime?
+  createdAt        DateTime  @default(now())
+}
+
+model SavedPassenger {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName        String
+  age             Int
+  gender          String   // MALE | FEMALE | OTHER
+  berthPreference String   @default("NO_PREFERENCE") // LOWER | MIDDLE | UPPER | SIDE_LOWER | SIDE_UPPER | NO_PREFERENCE
+  isSeniorCitizen Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  actorUser    User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action       String   // REGISTER | LOGIN_SUCCESS | LOGIN_FAILED | LOGOUT | PASSENGER_ADDED | PASSENGER_REMOVED
+  resourceType String
+  resourceId   String?
+  metadataJson String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+}
